@@ -169,7 +169,8 @@ public class UnifiList implements ProcessNode<UnifiList.Config> {
                 item -> {
                   lease.grow(MemoryEstimate.jsonText(item.toString().length()));
                   items.add(item);
-                });
+                },
+                true);
       } catch (Overloaded e) {
         throw new NodeError(
             "This server has no room to hold more than "

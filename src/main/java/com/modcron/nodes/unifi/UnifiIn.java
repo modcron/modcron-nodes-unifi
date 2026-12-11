@@ -437,7 +437,8 @@ public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
                         name,
                         Support.str(item, "id")));
                 total[0]++;
-              });
+              },
+              true);
       if (r.truncated()) {
         throw tooMany(what, largest);
       }

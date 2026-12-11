@@ -236,7 +236,14 @@ final class Console implements AutoCloseable {
 
   /** A GET, parsed. */
   JsonNode get(String path, Map<String, String> query) throws NodeError {
+    return get(path, query, false);
+  }
+
+  JsonNode get(String path, Map<String, String> query, boolean holding) throws NodeError {
     KitRequest r = KitRequest.get(path);
+    if (holding) {
+      r.holding();
+    }
     if (query != null) {
       query.forEach(r::query);
     }
@@ -288,13 +295,22 @@ final class Console implements AutoCloseable {
 
   /** One page of a list. */
   Listed page(String path, long offset, int limit, String filter) throws NodeError {
+    return page(path, offset, limit, filter, false);
+  }
+
+  /**
+   * One page of a list. {@code holding}: the caller holds working memory of its own (the items
+   * gathered so far), so the read never waits for more: it is refused at once ({@code Overloaded}).
+   */
+  Listed page(String path, long offset, int limit, String filter, boolean holding)
+      throws NodeError {
     Map<String, String> q = new LinkedHashMap<>();
     q.put("offset", Long.toString(offset));
     q.put("limit", Integer.toString(limit));
     if (!Support.blank(filter)) {
       q.put("filter", filter.strip());
     }
-    JsonNode n = get(path, q);
+    JsonNode n = get(path, q, holding);
     JsonNode data = n.path("data");
     if (!data.isArray()) {
       throw new NodeError(
@@ -310,6 +326,18 @@ final class Console implements AutoCloseable {
    * largest} items have been given.
    */
   Read readAll(String path, String filter, int largest, Consumer<JsonNode> each) throws NodeError {
+    return readAll(path, filter, largest, each, false);
+  }
+
+  /**
+   * As {@link #readAll(String, String, int, Consumer)}; {@code holding}: the caller holds working
+   * memory for the items it has been given, so a page after the first is read without waiting for
+   * more (refused at once as {@code Overloaded}, which two lists each holding items and waiting for
+   * the other's would otherwise wait out). The first page waits for room as any read.
+   */
+  Read readAll(
+      String path, String filter, int largest, Consumer<JsonNode> each, boolean holding)
+      throws NodeError {
     long offset = 0;
     int given = 0;
     long total = 0;
@@ -318,7 +346,7 @@ final class Console implements AutoCloseable {
       if (want <= 0) {
         return new Read(total, given, total > given);
       }
-      Listed p = page(path, offset, want, filter);
+      Listed p = page(path, offset, want, filter, holding && given > 0);
       total = p.totalCount();
       for (JsonNode item : p.data()) {
         each.accept(item);
