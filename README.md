@@ -30,7 +30,7 @@ guest authorization is what the API gives for guests; for anything else, watch t
 1. In the UniFi Network application make an API key (Settings, Control Plane, Integrations, Create API Key). It is
    shown once. It has the rights of the account that made it, so use an account that may do only what your flows need.
 2. In Modcron, under Services, add a **UniFi console**: its address (`https://192.168.1.1`, no path; https only,
-   because the key goes with every call) and the key. The key is kept in the secrets store and appears in no error,
+   because the key goes with every call) and the key. The key is kept in the server's encrypted secrets file and appears in no error,
    log line or message.
 3. Put the service in each UniFi node.
 

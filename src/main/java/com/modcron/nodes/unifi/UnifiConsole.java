@@ -34,7 +34,7 @@ public record UnifiConsole(
             help =
                 "An API key made in the UniFi Network application (Settings, Control Plane,"
                     + " Integrations, Create API Key). It is shown once, when it is made. Kept in the"
-                    + " secrets store; never shown again, never written to a log line, an error or a"
+                    + " server's encrypted secrets file; never shown again, never written to a log line, an error or a"
                     + " Modcron message. The key has the rights of the account that made it, so make"
                     + " it with an account that may do only what the flows need.")
         String apiKey,
