@@ -5,7 +5,7 @@
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <groupId>com.modcron</groupId>
   <artifactId>modcron-nodes-unifi</artifactId>
-  <version>0.1.1-SNAPSHOT</version>
+  <version>0.1.1</version>
   <name>Modcron UniFi nodes</name>
   <description>UniFi Network nodes for Modcron, on Ubiquiti's official local API (an API key): list sites, devices and clients, read a device or client, restart a device, power-cycle a port, authorise a guest, watch clients and devices come and go, and call any official path.</description>
 
