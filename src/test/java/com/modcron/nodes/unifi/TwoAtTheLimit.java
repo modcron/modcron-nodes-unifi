@@ -61,7 +61,7 @@ public final class TwoAtTheLimit {
       console.synthetic2 = LIST_CLIENTS;
       try (SmallServer server =
           SmallServer.start(UnifiList.class, UnifiIn.class, UnifiConsole.class, Words.class, Once.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("console", new UnifiConsole(console.url(), StandInConsole.KEY, console.fingerprint));
         server.node("in", "unifi-in", Map.of("console", "console", "pollSeconds", 10, "largestCount", 5000, "site", "Default")).toSink("in", "out");
         server.node("list", "unifi-list", Map.of("console", "console", "what", "clients", "site", "Branch", "largestCount", 10_000));
