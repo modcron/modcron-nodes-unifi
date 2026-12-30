@@ -52,16 +52,22 @@ class CallTest {
     }
   }
 
+  /** An answer of exactly this many bytes: one JSON object holding one text. */
+  private void answerOf(long bytes) {
+    String body = "{\"x\":\"" + "a".repeat((int) bytes - 8) + "\"}";
+    console.clearScripts();
+    console.script("GET", "*", s -> StandInConsole.Answer.status(200, body));
+  }
+
   @Test
-  void anAnswerOver10MbIsRefusedInWordsAndOneUnderItIsRead() {
-    console.script("GET", "*", s -> StandInConsole.Answer.status(200, "{\"x\":\"" + "a".repeat(11 << 20) + "\"}"));
+  void anAnswerOver60MbIsRefusedInWordsAndASmallerOneIsRead() {
+    answerOf((60L << 20) + 1);
     try (NodeHarness h = node(Map.of("path", "/v1/info")).start()) {
       h.send("{}");
       assertThat(h.nextError().error().what()).contains("larger than");
-      console.clearScripts();
-      console.script("GET", "*", s -> StandInConsole.Answer.status(200, "{\"x\":\"" + "a".repeat(9 << 20) + "\"}"));
+      answerOf(11 << 20);
       h.send("{}");
-      assertThat(h.next("out").payload().path("unifi").path("body").path("x").asString()).hasSize(9 << 20);
+      assertThat(h.next("out").payload().path("unifi").path("body").path("x").asString()).hasSize((11 << 20) - 8);
     }
   }
 

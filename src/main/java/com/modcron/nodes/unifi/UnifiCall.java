@@ -41,7 +41,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " Integrations API, version 1: /v1/info, /v1/sites/{siteId}/networks,"
             + " /v1/sites/{siteId}/firewall/policies, /v1/sites/{siteId}/hotspot/vouchers and the"
             + " rest of Ubiquiti's API description) for what the other UniFi nodes do not cover."
-            + " An answer over 10 MB is refused."
+            + " An answer over 60 MB is refused."
             + " The path starts with /v1/ and may use {{path}} (values are URL-encoded); the query"
             + " and a JSON body may too. The answer is written to the result path as {method, path,"
             + " status, body}. A GET reads and is tried again after a short outage; any other method"
