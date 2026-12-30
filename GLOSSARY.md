@@ -2,7 +2,7 @@
 
 The words these nodes use in their code, help texts, errors and docs. Modcron's own words (node, trigger, flow,
 service, alarm, simulate, working memory, saved place) mean what the Modcron Node API says. The plugin kit's words
-(outage, refused sign-in, stuck, no resend once sent) mean what the kit's glossary says.
+(outage, refused sign-in, operator must change something, no resend once sent) mean what the kit's glossary says.
 
 **API key** — The secret that signs every call to a console, sent as `X-API-KEY`. Made in the UniFi Network
 application; held by the UniFi console service. _Avoid_: token, password, credentials.
