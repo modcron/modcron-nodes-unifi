@@ -84,6 +84,8 @@ the console is not sent: the result says what would be done (`simulated: true`, 
 
 ## Errors in words
 
+- **An answer over 10 MB**: refused, and not read into memory. For a call that changes something, the error says it may
+  have been carried out.
 - **401**: the console refused the API key, and where to make a new one.
 - **A site or device that does not exist**: the error names the sites (or the devices of the site) that do.
 - **A client that is not connected**: the console lists a client only while it is connected, and the error says so.

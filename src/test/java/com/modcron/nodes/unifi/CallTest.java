@@ -53,6 +53,19 @@ class CallTest {
   }
 
   @Test
+  void anAnswerOver10MbIsRefusedInWordsAndOneUnderItIsRead() {
+    console.script("GET", "*", s -> StandInConsole.Answer.status(200, "{\"x\":\"" + "a".repeat(11 << 20) + "\"}"));
+    try (NodeHarness h = node(Map.of("path", "/v1/info")).start()) {
+      h.send("{}");
+      assertThat(h.nextError().error().what()).contains("larger than");
+      console.clearScripts();
+      console.script("GET", "*", s -> StandInConsole.Answer.status(200, "{\"x\":\"" + "a".repeat(9 << 20) + "\"}"));
+      h.send("{}");
+      assertThat(h.next("out").payload().path("unifi").path("body").path("x").asString()).hasSize(9 << 20);
+    }
+  }
+
+  @Test
   void aPathPastedWithTheConsolesPrefixWorks() {
     try (NodeHarness h = node(Map.of("path", "/proxy/network/integration/v1/info")).start()) {
       h.send("{}");

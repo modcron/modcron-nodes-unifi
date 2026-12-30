@@ -155,7 +155,9 @@ final class Console implements AutoCloseable {
     if (maxTries > 0) {
       b.maxTries(maxTries);
     }
+    // the kit sets no limit of its own, and one very large text can end a small server
     return b.service("UniFi")
+        .answerCap(KitHttp.DEFAULT_ANSWER_CAP)
         .secretHeader("X-API-KEY", s.apiKey())
         .header("Accept", "application/json")
         .errorWords(Console::words)
