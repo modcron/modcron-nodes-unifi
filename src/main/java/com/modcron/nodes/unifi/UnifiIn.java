@@ -53,9 +53,9 @@ import tools.jackson.databind.node.ObjectNode;
             + " nothing is lost or sent twice. When the console cannot be reached, or answers"
             + " \"not now\", the node raises its alarm and keeps trying. It also keeps trying, more"
             + " slowly, when something needs a change (the account may not do this, no such site,"
-            + " a setting). Only a refused API key stops it, after 5 polls in a row: then reset the"
-            + " node. More clients or devices than Largest count is refused in words, never cut"
-            + " off."
+            + " a setting). Only a refused API key ends the polling: after 5 polls in a row the node"
+            + " stops polling and its alarm stays; then reset the node. More clients or"
+            + " devices than Largest count is refused in words, never cut off."
             + Help.NOT_TRIED)
 public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
 

@@ -68,7 +68,7 @@ events.
 - A client that comes and goes between two looks is not seen.
 - When the console cannot be reached, or answers "not now", the node raises its alarm and keeps trying. It also keeps
   trying, more slowly, when something needs a change (a 403, a site that is not there, a setting). Only a refused API
-  key stops it, after 5 polls in a row; then reset the node.
+  key ends the polling: after 5 polls in a row the node stops polling and its alarm stays; then reset the node.
 
 ## Changes are sent once
 
