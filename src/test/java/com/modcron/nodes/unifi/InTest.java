@@ -288,6 +288,24 @@ class InTest {
     }
   }
 
+  @ParameterizedTest(name = "{0}")
+  @CsvSource({"of a newer version", "with an entry that cannot be read"})
+  void aSavedListThatCannotBeReadNeedsAnOperator(String way) {
+    add(2);
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      var saved = (tools.jackson.databind.node.ObjectNode) place(h).deepCopy();
+      if (way.equals("of a newer version")) {
+        saved.put("v", 2);
+      } else {
+        var entries = (tools.jackson.databind.node.ObjectNode) saved.path("s");
+        entries.put(entries.propertyNames().iterator().next(), "x");
+      }
+      h.context(Context.Level.NODE).set(PollingTrigger.PLACE_KEY, saved);
+      Rounds.advance(h, TICK);
+      assertThat(h.alarm().text()).startsWith("Polling UniFi needs a change by an operator");
+    }
+  }
+
   @Test
   void aRefusedKeyStopsThePollingAfterFiveLooks() {
     add(2);
