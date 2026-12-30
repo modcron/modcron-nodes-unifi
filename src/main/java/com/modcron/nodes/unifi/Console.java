@@ -143,8 +143,9 @@ final class Console implements AutoCloseable {
   }
 
   /**
-   * The largest answer read, in bytes: the largest single answer shown safe on a 512 MB server;
-   * larger could end the server. The kit sets no limit of its own.
+   * The largest answer read, in bytes (the kit sets no limit of its own). Measured on a 512 MB
+   * server: a single answer up to 75 MB was delivered 3 of 3; 60 MB leaves room for other work. The
+   * parser's working copy of a long text is not counted, so a larger answer could end the server.
    */
   static final long ANSWER_STOP_BYTES = 60L << 20;
 
