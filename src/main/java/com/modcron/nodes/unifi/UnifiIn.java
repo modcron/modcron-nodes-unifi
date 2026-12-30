@@ -50,10 +50,12 @@ import tools.jackson.databind.node.ObjectNode;
             + " keyed by an HMAC of the MAC address with a key of the node's own (so it holds no"
             + " address, though it does hold names), at most Largest count of them; it is saved"
             + " after each page of events was sent and survives a restart and an upgrade, so"
-            + " nothing is lost or sent twice. When the console cannot be reached, or the API key"
-            + " is refused, the node raises its alarm and tries again with a growing wait; a"
-            + " refused key fails the trigger after 5 polls. More clients or devices than Largest"
-            + " count is refused in words, never cut off."
+            + " nothing is lost or sent twice. When the console cannot be reached, or answers"
+            + " \"not now\", the node raises its alarm and keeps trying. It also keeps trying, more"
+            + " slowly, when something needs a change (the account may not do this, no such site,"
+            + " a setting). Only a refused API key stops it, after 5 polls in a row: then reset the"
+            + " node. More clients or devices than Largest count is refused in words, never cut"
+            + " off."
             + Help.NOT_TRIED)
 public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
 
@@ -164,6 +166,11 @@ public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
     if (e instanceof ConsoleError ce) {
       return ce.trouble();
     }
+    // The nodes' own refusals (no such site, a service that cannot be used): the kit would take an
+    // error it does not know for "not now". Only the class itself: its subclasses are the kit's.
+    if (e.getClass() == NodeError.class) {
+      return Trouble.OPERATOR_MUST_CHANGE;
+    }
     return super.trouble(e);
   }
 
@@ -245,7 +252,7 @@ public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
     try {
       old = Snapshot.read(poll.place(), config, kind);
     } catch (IllegalArgumentException e) {
-      throw new ConsoleError(e.getMessage(), Trouble.STUCK, e);
+      throw new ConsoleError(e.getMessage(), Trouble.OPERATOR_MUST_CHANGE, e);
     }
 
     try (MemoryLease lease =
@@ -354,7 +361,7 @@ public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
       return Snapshot.Entry.parse(text);
     } catch (IllegalArgumentException e) {
       throw new ConsoleError(
-          "The saved list cannot be read. Reset the node to start afresh.", Trouble.STUCK, e);
+          "The saved list cannot be read. Reset the node to start afresh.", Trouble.OPERATOR_MUST_CHANGE, e);
     }
   }
 
@@ -455,7 +462,7 @@ public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
             + " to watch. Nothing was sent, and the saved list is as it was. Raise Largest count (at most "
             + MAX_LARGEST
             + ") or narrow the list with a Filter or a Site.",
-        Trouble.STUCK,
+        Trouble.OPERATOR_MUST_CHANGE,
         null);
   }
 

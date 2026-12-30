@@ -14,6 +14,8 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 
 class InTest {
@@ -244,6 +246,60 @@ class InTest {
       assertThat(h.alarm()).isNull();
       Rounds.advance(h, TICK);
       assertThat(events(h)).hasSize(1);
+    }
+  }
+
+  /** What the alarm starts with says which kind of trouble the look was taken for. */
+  @ParameterizedTest(name = "{0}")
+  @CsvSource({
+    "no such site,         Polling UniFi needs a change by an operator",
+    "forbidden,            Polling UniFi needs a change by an operator",
+    "more than the count,  Polling UniFi needs a change by an operator",
+    "bad address setting,  Polling UniFi needs a change by an operator",
+    "wrong certificate,    Has not reached UniFi",
+    "not a UniFi list,     No usable answer from UniFi",
+  })
+  void troubleIsSortedByWhoCanEndItAndPollingGoesOn(String way, String alarm) {
+    add(2);
+    Map<String, Object> config = new HashMap<>();
+    NodeHarness.Builder node;
+    switch (way) {
+      case "no such site" -> config.put("site", "Nowhere");
+      case "forbidden" -> console.script("GET", "*", s -> StandInConsole.Answer.status(403, "{}"));
+      case "more than the count" -> config.put("largestCount", 1);
+      case "not a UniFi list" -> console.script("GET", "*", s -> StandInConsole.Answer.status(200, "{\"hello\":1}"));
+      default -> {}
+    }
+    node = switch (way) {
+      case "wrong certificate" -> Rig.node(Rig.TestIn.class, console, config)
+          .service("console", new UnifiConsole(console.url(), StandInConsole.KEY, "ab".repeat(32)));
+      // http is refused: the node must still start, and say so in its alarm
+      case "bad address setting" -> Rig.node(Rig.TestIn.class, console, config)
+          .service("console", new UnifiConsole("http://127.0.0.1:1", StandInConsole.KEY, ""));
+      default -> in(config);
+    };
+    try (NodeHarness h = Rounds.started(node)) {
+      assertThat(h.alarm().text()).startsWith(alarm);
+      for (int i = 0; i < 8; i++) {
+        Rounds.advance(h, Duration.ofMinutes(16));
+      }
+      assertThat(h.alarm().text()).startsWith(alarm);
+      assertThat(h.report().crashes()).isZero();
+    }
+  }
+
+  @Test
+  void aRefusedKeyStopsThePollingAfterFiveLooks() {
+    add(2);
+    console.useKey("another");
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      for (int i = 0; i < 4; i++) {
+        Rounds.advance(h, TICK);
+      }
+      assertThat(h.alarm().text()).startsWith("Polling has stopped");
+      console.useKey(StandInConsole.KEY);
+      Rounds.advance(h, Duration.ofHours(1));
+      assertThat(place(h)).as("no look after it stopped").isNull();
     }
   }
 

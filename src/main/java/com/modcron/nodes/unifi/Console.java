@@ -288,7 +288,7 @@ final class Console implements AutoCloseable {
               + " that fingerprint with the console's own (its certificate in the browser) and"
               + " paste it into the UniFi console service's Trusted certificate. Nothing was sent.";
     }
-    return new ConsoleError(words, PollingTrigger.Trouble.OUTAGE, f);
+    return new ConsoleError(words, PollingTrigger.Trouble.UNREACHABLE, f);
   }
 
   // ---- lists ----
@@ -313,10 +313,12 @@ final class Console implements AutoCloseable {
     JsonNode n = get(path, q, holding);
     JsonNode data = n.path("data");
     if (!data.isArray()) {
-      throw new NodeError(
+      throw new ConsoleError(
           "The console answered " + path + " with something that is not a UniFi list: is "
               + origin
-              + " a UniFi Network application?");
+              + " a UniFi Network application?",
+          PollingTrigger.Trouble.OUTAGE,
+          null);
     }
     return new Listed((ArrayNode) data, n.path("totalCount").asLong(data.size()));
   }

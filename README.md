@@ -66,8 +66,9 @@ events.
   raised or a filter narrows the list.
 - A burst is sent in pages of 100.
 - A client that comes and goes between two looks is not seen.
-- Trouble reaching the console raises the node's alarm and it tries again with a growing wait. A refused key raises
-  it at once and fails the trigger after 5 polls in a row.
+- When the console cannot be reached, or answers "not now", the node raises its alarm and keeps trying. It also keeps
+  trying, more slowly, when something needs a change (a 403, a site that is not there, a setting). Only a refused API
+  key stops it, after 5 polls in a row; then reset the node.
 
 ## Changes are sent once
 
