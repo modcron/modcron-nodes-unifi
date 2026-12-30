@@ -67,14 +67,16 @@ events.
 - A burst is sent in pages of 100.
 - A client that comes and goes between two looks is not seen.
 - When the console cannot be reached, or answers "not now", the node raises its alarm and keeps trying. It also keeps
-  trying, more slowly, when something needs a change (a 403, a site that is not there, a setting). Only a refused API
-  key stops the polling.
+  trying, more slowly, when something needs a change (a 403, a site that is not there, a setting). A refused API key
+  can end the polling, and only at a *Poll interval* under 150 seconds.
 - A refused API key at a *Poll interval* under 150 seconds: the first new try comes after one interval, the others
   further apart. After 5 refusals with the same UniFi console service settings, spread over at least 16 intervals and
-  331 seconds (at least 21 and a half minutes at 60 seconds), the node makes no more calls and its alarm stays. When the UniFi console service is changed
+  331 seconds (the last try comes after about 22
+  minutes at 60 seconds), the node makes no more calls and its alarm stays. When the UniFi console service is changed
   (the API key, the address or the trusted certificate), it tries again at the next interval and goes on by itself;
   the changes since the last look are sent, once. If the key is right after all, reset the node.
-- A refused API key at 150 seconds or more: the node keeps trying at its interval, with its alarm on.
+- A refused API key at 150 seconds or more: the node keeps trying at its interval, with its alarm on: it does not end its
+  polling at all.
 
 ## Changes are sent once
 
