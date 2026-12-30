@@ -53,8 +53,12 @@ import tools.jackson.databind.node.ObjectNode;
             + " nothing is lost or sent twice. When the console cannot be reached, or answers"
             + " \"not now\", the node raises its alarm and keeps trying. It also keeps trying, more"
             + " slowly, when something needs a change (the account may not do this, no such site,"
-            + " a setting). Only a refused API key ends the polling: after 5 polls in a row the node"
-            + " stops polling and its alarm stays; then reset the node. More clients or"
+            + " a setting). Only a refused API key stops the polling. At a Poll interval under 150"
+            + " seconds, the node stops calling after 5 refusals of the same key, spread over at"
+            + " least 16 intervals and 331 seconds (21 and a half minutes at 60 seconds), and its"
+            + " alarm stays; when the UniFi console service is changed, it tries again and goes on"
+            + " by itself. At 150 seconds or more it keeps trying at its interval, with its alarm"
+            + " on. More clients or"
             + " devices than Largest count is refused in words, never cut off."
             + Help.NOT_TRIED)
 public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
@@ -174,6 +178,29 @@ public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
     return super.trouble(e);
   }
 
+  /** The console service as it is now: what the next look signs in with. */
+  UnifiConsole service(TriggerHost<Config> host) throws NodeError {
+    String name = host.config().console();
+    if (Support.blank(name)) {
+      throw new NodeError("Choose the UniFi console service this node uses.");
+    }
+    return host.service(name, UnifiConsole.class);
+  }
+
+  /**
+   * The whole service record: a changed API key, address or certificate is a reason to try again.
+   * The kit keeps only a salted fingerprint of it.
+   */
+  @Override
+  protected Record signsInWith(TriggerHost<Config> host) throws NodeError {
+    return service(host);
+  }
+
+  @Override
+  protected String credentialName(Config c) {
+    return "API key";
+  }
+
   /** The saved list holds names: the node log says only how much of it there is. */
   @Override
   protected String describe(JsonNode place) {
@@ -247,7 +274,7 @@ public class UnifiIn extends PollingTrigger<UnifiIn.Config> {
                 Support.blank(c.site()) ? "" : c.site().strip(),
                 Support.blank(c.filter()) ? "" : c.filter().strip()));
 
-    Console con = console.get(host, c.console(), poll.waits());
+    Console con = console.get(host, service(host), poll.waits());
     Snapshot old;
     try {
       old = Snapshot.read(poll.place(), config, kind);

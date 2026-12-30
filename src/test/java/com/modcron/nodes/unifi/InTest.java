@@ -7,6 +7,7 @@ import com.modcron.kit.PollingTrigger;
 import com.modcron.node.Context;
 import com.modcron.node.Message;
 import com.modcron.node.NodeType;
+import com.modcron.node.TriggerHost;
 import com.modcron.testing.NodeHarness;
 import java.time.Duration;
 import java.util.HashMap;
@@ -321,18 +322,108 @@ class InTest {
     }
   }
 
+  /**
+   * UniFi In whose service record a test changes, as a person does in Settings › Services (the
+   * harness's services are fixed once it has started).
+   */
+  @NodeType(id = "unifi-in-changed-service", name = "UniFi In", category = "unifi")
+  public static class ChangedServiceIn extends Rig.TestIn {
+    static volatile UnifiConsole service;
+
+    @Override
+    UnifiConsole service(TriggerHost<Config> host) {
+      return service;
+    }
+  }
+
+  NodeHarness startChanged(int pollSeconds) {
+    ChangedServiceIn.service = withKey("a-wrong-key");
+    return Rounds.started(Rig.node(ChangedServiceIn.class, console, Map.of("pollSeconds", pollSeconds)));
+  }
+
+  UnifiConsole withKey(String key) {
+    return new UnifiConsole(console.url(), key, console.fingerprint);
+  }
+
+  static void ticks(NodeHarness h, int n, Duration tick) {
+    for (int i = 0; i < n; i++) {
+      Rounds.advance(h, tick);
+    }
+  }
+
+  long callsWith(String key) {
+    return console.seen.stream().filter(s -> key.equals(s.headers().get("x-api-key"))).count();
+  }
+
+  /** The released versions before kept trying this long (engine restarts); no update stops sooner. */
   @Test
-  void aRefusedKeyStopsThePollingAfterFiveLooks() {
+  void aRefusedKeyIsTriedFiveTimesOverTheOldSpanThenNoMoreWhileItIsTheSame() {
     add(2);
-    console.useKey("another");
-    try (NodeHarness h = Rounds.started(in(Map.of()))) {
-      for (int i = 0; i < 4; i++) {
-        Rounds.advance(h, TICK);
-      }
-      assertThat(h.alarm().text()).startsWith("Polling has stopped");
-      console.useKey(StandInConsole.KEY);
-      Rounds.advance(h, Duration.ofHours(1));
-      assertThat(place(h)).as("no look after it stopped").isNull();
+    try (NodeHarness h = startChanged(60)) {
+      ticks(h, 20, TICK); // 20 minutes after the first refusal: the old span, 21 min 31 s, is not over
+      assertThat(callsWith("a-wrong-key")).isEqualTo(4);
+      assertThat(h.alarm().text()).startsWith("UniFi refused the sign-in: check the API key in Settings › Services");
+      ticks(h, 5, TICK);
+      assertThat(callsWith("a-wrong-key")).isEqualTo(5);
+      assertThat(h.alarm().text())
+          .startsWith(
+              "UniFi refused the sign-in 5 times. Correct the API key in Settings › Services; the"
+                  + " trigger then goes on by itself. If it is right, reset the node.");
+      ticks(h, 30, TICK);
+      assertThat(callsWith("a-wrong-key")).isEqualTo(5);
+      assertThat(h.report().crashes()).isZero();
+    }
+  }
+
+  @Test
+  void aCorrectedKeyStartsItAgainAndWhatCameMeanwhileIsSentOnce() {
+    add(2);
+    ChangedServiceIn.service = withKey(StandInConsole.KEY);
+    try (NodeHarness h = Rounds.started(Rig.node(ChangedServiceIn.class, console, Map.of()))) {
+      ChangedServiceIn.service = withKey("a-wrong-key");
+      console.clients.add(console.client("11:22:33:44:55:66", "Phone", "10.0.9.9"));
+      ticks(h, 30, TICK);
+      assertThat(callsWith("a-wrong-key")).isEqualTo(5);
+      assertThat(events(h)).isEmpty();
+      ChangedServiceIn.service = withKey(StandInConsole.KEY);
+      ticks(h, 1, TICK);
+      assertThat(events(h)).hasSize(1);
+      assertThat(h.alarm()).isNull();
+      assertThat(callsWith("a-wrong-key")).as("no call with the old key after the correction").isEqualTo(5);
+      ticks(h, 2, TICK);
+      assertThat(events(h)).hasSize(1);
+    }
+  }
+
+  @Test
+  void aNewKeyThatIsWrongTooGetsFiveTriesOfItsOwn() {
+    try (NodeHarness h = startChanged(60)) {
+      ticks(h, 30, TICK);
+      ChangedServiceIn.service = withKey("another-wrong-key");
+      ticks(h, 30, TICK);
+      assertThat(callsWith("a-wrong-key")).isEqualTo(5);
+      assertThat(callsWith("another-wrong-key")).isEqualTo(5);
+      assertThat(h.alarm().text()).startsWith("UniFi refused the sign-in 5 times.");
+    }
+  }
+
+  /** From 150 s on the released versions never stopped. */
+  @Test
+  void atAHundredAndFiftySecondsARefusedKeyIsTriedForEver() {
+    try (NodeHarness h = startChanged(150)) {
+      ticks(h, 20, Duration.ofSeconds(150));
+      assertThat(callsWith("a-wrong-key")).isEqualTo(21);
+      assertThat(h.alarm().text()).startsWith("The sign-in at UniFi is still being refused");
+    }
+  }
+
+  /** Modcron cuts an alarm at 200 characters: what to do stands within them. */
+  @Test
+  void whatToDoAboutAStoppedTriggerStandsWithinTheAlarmsTwoHundredCharacters() {
+    try (NodeHarness h = startChanged(10)) {
+      ticks(h, 60, Duration.ofSeconds(10));
+      String text = h.alarm().text();
+      assertThat(text.substring(0, Math.min(200, text.length()))).contains("Correct the API key").contains("reset the node.");
     }
   }
 

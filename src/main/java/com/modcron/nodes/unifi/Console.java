@@ -725,7 +725,11 @@ final class Console implements AutoCloseable {
       if (Support.blank(serviceName)) {
         throw new NodeError("Choose the UniFi console service this node uses.");
       }
-      UnifiConsole s = host.service(serviceName, UnifiConsole.class);
+      return get(host, host.service(serviceName, UnifiConsole.class), waits);
+    }
+
+    /** The connection for these settings; opened again when they differ from the last ones. */
+    synchronized Console get(NodeHost<?> host, UnifiConsole s, Sleeper waits) throws NodeError {
       if (console != null && Objects.equals(console.service(), s)) {
         return console;
       }
