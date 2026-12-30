@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.modcron.kit.PollingTrigger;
 import com.modcron.node.Context;
 import com.modcron.node.Message;
+import com.modcron.node.NodeType;
 import com.modcron.testing.NodeHarness;
 import java.time.Duration;
 import java.util.HashMap;
@@ -288,21 +289,35 @@ class InTest {
     }
   }
 
+  /**
+   * UniFi In that finds this saved list at its first look: the harness gives the node context as a
+   * copy, so a test cannot write one into it.
+   */
+  @NodeType(id = "unifi-in-saved-list", name = "UniFi In", category = "unifi")
+  public static class SavedListIn extends Rig.TestIn {
+    static volatile JsonNode saved;
+
+    @Override
+    protected JsonNode upgradePlace(Context node) {
+      return saved;
+    }
+  }
+
   @ParameterizedTest(name = "{0}")
   @CsvSource({"of a newer version", "with an entry that cannot be read"})
   void aSavedListThatCannotBeReadNeedsAnOperator(String way) {
     add(2);
-    try (NodeHarness h = Rounds.started(in(Map.of()))) {
-      var saved = (tools.jackson.databind.node.ObjectNode) place(h).deepCopy();
-      if (way.equals("of a newer version")) {
-        saved.put("v", 2);
-      } else {
-        var entries = (tools.jackson.databind.node.ObjectNode) saved.path("s");
-        entries.put(entries.propertyNames().iterator().next(), "x");
-      }
-      h.context(Context.Level.NODE).set(PollingTrigger.PLACE_KEY, saved);
-      Rounds.advance(h, TICK);
-      assertThat(h.alarm().text()).startsWith("Polling UniFi needs a change by an operator");
+    Snapshot list = Snapshot.empty(Snapshot.shortHash("client||"), "client");
+    list.entries().put("gone", "x"); // not on the console, so the look reads it to say it left
+    var saved = (tools.jackson.databind.node.ObjectNode) list.toPlace();
+    if (way.equals("of a newer version")) {
+      saved.put("v", 2);
+    }
+    SavedListIn.saved = saved;
+    try (NodeHarness h = Rounds.started(Rig.node(SavedListIn.class, console, Map.of()))) {
+      assertThat(h.alarm().text())
+          .startsWith("Polling UniFi needs a change by an operator")
+          .contains(way.equals("of a newer version") ? "newer version" : "cannot be read");
     }
   }
 
