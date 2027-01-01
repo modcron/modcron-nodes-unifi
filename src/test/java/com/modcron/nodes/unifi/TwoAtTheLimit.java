@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest
+ * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small
  * server: in a real engine with working memory sized as a server sizes it ({@link SmallServer}),
  * two at once, against a stand-in console with thousands of clients: UniFi List reading all 10,000
  * of them in one result (its largest), and UniFi In watching 4,000 and then told of 1,000 more

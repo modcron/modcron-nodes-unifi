@@ -7,7 +7,7 @@ import com.modcron.kit.testing.SmallHeap;
 import org.junit.jupiter.api.Test;
 
 /**
- * The limit test: on the smallest server (a 128 MB heap, working memory as a server sizes it), two
+ * The limit test: on a small server (a 128 MB heap, working memory as a server sizes it), two
  * at once, UniFi List reading the most it may (10,000 clients) and UniFi In watching 4,000 and told
  * of 1,000 joining, end in a result or a refusal in words, never an exit; and UniFi In sends every
  * event once.
