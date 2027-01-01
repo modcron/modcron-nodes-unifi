@@ -130,7 +130,7 @@ final class StandInConsole implements AutoCloseable {
     return this;
   }
 
-  // ---- the console's things, in the shapes of the API description ----
+  // the console's things, in the shapes of the API description
 
   static ObjectNode device(String mac, String name, String model, String state, String feature) {
     ObjectNode d = F.objectNode();
@@ -219,7 +219,7 @@ final class StandInConsole implements AutoCloseable {
     return seen.stream().filter(s -> s.method().equals("GET") && s.path().equals(API + path)).toList();
   }
 
-  // ---- serving ----
+  // serving
 
   private void serve(HttpExchange x) throws IOException {
     byte[] raw = x.getRequestBody().readAllBytes();

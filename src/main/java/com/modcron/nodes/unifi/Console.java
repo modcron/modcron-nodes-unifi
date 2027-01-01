@@ -231,7 +231,7 @@ final class Console implements AutoCloseable {
     }
   }
 
-  // ---- calls ----
+  // calls
 
   /** Sends a request; a failure to make the TLS connection is said in words with the fingerprint. */
   KitAnswer send(KitRequest r) throws NodeError {
@@ -299,7 +299,7 @@ final class Console implements AutoCloseable {
     return new ConsoleError(words, PollingTrigger.Trouble.UNREACHABLE, f);
   }
 
-  // ---- lists ----
+  // lists
 
   /** One page of a list. */
   Listed page(String path, long offset, int limit, String filter) throws NodeError {
@@ -369,7 +369,7 @@ final class Console implements AutoCloseable {
     }
   }
 
-  // ---- sites ----
+  // sites
 
   /** The console's sites, kept for a minute. */
   List<Site> sites(boolean fresh) throws NodeError {
@@ -468,7 +468,7 @@ final class Console implements AutoCloseable {
     return b.toString();
   }
 
-  // ---- devices and clients by name ----
+  // devices and clients by name
 
   /**
    * Finds an adopted device of a site by its id, MAC address or name, giving its overview. Not
@@ -631,7 +631,7 @@ final class Console implements AutoCloseable {
     }
   }
 
-  // ---- reading the certificate of a console that is not trusted ----
+  // reading the certificate of a console that is not trusted
 
   /**
    * Reads the certificate a console shows, to say its fingerprint in an error. It connects, takes
